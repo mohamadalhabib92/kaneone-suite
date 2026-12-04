@@ -8,6 +8,7 @@ import { fmtCompactEUR, fmtDate, fmtDateTime } from '@/kit/format';
 import { DOSSIER_MODULES, GROUP, siteOf } from '@/data/demo';
 import { can, logAccess, postMessage, store } from '@/state';
 import { DemoNotice, Figure, TabHeader } from '@/components/common';
+import { readableSavedText } from '@/lib/saved-text';
 import { dbReady } from '@/config';
 import { modStats } from './dossier';
 
@@ -36,7 +37,7 @@ function PortailBody() {
   const log = s.accessLog ?? [];
 
   useEffect(() => {
-    const who = filtering ? (actor?.name ?? 'Portail (démo)') : 'aperçu interne';
+    const who = filtering ? (actor?.name ?? 'Portail') : 'aperçu interne';
     logAccess(`Consultation du portail — ${who}`);
   }, [filtering, actor?.id]);
 
@@ -47,7 +48,7 @@ function PortailBody() {
         <Banner
           kind="warning"
           title="Authentification non configurée"
-          text="En production, chaque membre ou partenaire se connecte avec son compte (Supabase Auth + RLS) et ne voit que ce qui lui est partagé. Ici : accès de démonstration, filtré par le périmètre choisi."
+          text="Sans compte, chaque membre ou partenaire ne voit que le périmètre choisi ici. Ce filtre n’est pas une politique d’accès."
           icon="lock-closed"
         />
       ) : null}
@@ -59,13 +60,13 @@ function PortailBody() {
         </T>
       )}
 
-      <Section title="Identité de démonstration">
+      <Section title="Identité">
         <Row wrap gap={6}>
           {!restricted ? <Chip label="Vue complète" selected={preview === 'all'} onPress={() => setPreview('all')} /> : null}
           {s.portalUsers.map((u) => (
             <Chip
               key={u.id}
-              label={u.name.replace(' (démo)', '')}
+              label={readableSavedText(u.name)}
               icon={u.kind === 'famille' ? 'home' : 'briefcase'}
               selected={actorId === u.id && (restricted || preview !== 'all')}
               onPress={() => {
@@ -95,7 +96,7 @@ function PortailBody() {
       ) : null}
 
       {allow('Dossier Kane One') ? (
-        <Stat label="Dossier Kane One" value={`${Math.round((dossier.validated / Math.max(1, dossier.total)) * 100)} %`} sub={`${DOSSIER_MODULES.length} modules · Démo`} demo />
+        <Stat label="Dossier Kane One" value={`${Math.round((dossier.validated / Math.max(1, dossier.total)) * 100)} %`} sub={`${DOSSIER_MODULES.length} modules · exemple`} demo />
       ) : null}
 
       {allow('Projets immobiliers') ? (
@@ -130,7 +131,7 @@ function PortailBody() {
                   <View style={{ flex: 1 }}>
                     <T style={{ fontWeight: '600' }}>{d.title}</T>
                     <T v="caption" muted>
-                      {d.kind} · {fmtDate(d.at)} · Démo
+                      {d.kind} · {fmtDate(d.at)} · exemple
                     </T>
                   </View>
                 </Row>
@@ -165,15 +166,15 @@ function PortailBody() {
           {s.messages.map((m) => (
             <View key={m.id} style={{ padding: 10, borderRadius: 10, backgroundColor: alpha(t.primary, 0.08) }}>
               <T v="small" style={{ fontWeight: '700' }}>
-                {m.from}
+                {readableSavedText(m.from)}
               </T>
-              <T v="small">{m.text}</T>
+              <T v="small">{readableSavedText(m.text)}</T>
               <T v="caption" muted>
                 {fmtDateTime(m.at)}
               </T>
             </View>
           ))}
-          <Field label="Écrire au family office" value={msg} onChangeText={setMsg} multiline placeholder="Votre message (stocké localement en démo)" />
+          <Field label="Écrire au family office" value={msg} onChangeText={setMsg} multiline placeholder="Votre message (stocké sur cet appareil)" />
           <Button
             small
             title="Envoyer"
@@ -194,12 +195,12 @@ function PortailBody() {
             <Card key={e.id}>
               <T style={{ fontWeight: '600' }}>{e.action}</T>
               <T v="caption" muted>
-                {e.actor} · {fmtDateTime(e.at)}
+                {readableSavedText(e.actor)} · {fmtDateTime(e.at)}
               </T>
             </Card>
           ))}
           <T v="small" muted>
-            Journal local de démonstration. L’audit serveur append-only (conservation 10 ans) est prévu avec le backend — à valider.
+            Journal local de cet appareil. L’audit serveur (conservation 10 ans) n’est pas branché.
           </T>
         </Section>
       ) : null}
