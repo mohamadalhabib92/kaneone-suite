@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { createPersistedStore } from '../src/kit/store';
 import { rehearseCutover, rollbackIsolated } from '../src/kit/cutover-gate';
 import { eraseNotice, futureSchemaNotice, quarantineNotice, unsavedNotice } from '../src/kit/preservation-copy';
+import { readableSavedText } from '../src/lib/saved-text';
 
 function fail(message: string): never {
   throw new Error(message);
@@ -404,6 +405,17 @@ async function main() {
   if (ui.includes('rien n’est perdu') || ui.includes("rien n'est perdu")) fail('garantie absolue encore affichée');
   const quarantined = await broken.readQuarantine();
   if (quarantined !== null) fail('la copie reste lisible après effacement de l’original');
+
+  const legacy = memory();
+  const legacyKey = 'guard-legacy@v1';
+  const legacyRaw = JSON.stringify({ marker: 'ancien', name: 'Membre famille #1 (démo)', note: 'YOUR_SUPPORT_EMAIL', extra: 'lorem ipsum' });
+  await legacy.setItem(legacyKey, legacyRaw);
+  const legacyStore = createPersistedStore('guard-legacy', () => ({ marker: 'vide', name: '', note: '', extra: '' }), 1, legacy);
+  await legacyStore.hydrate();
+  if (legacy.data.get(legacyKey) !== legacyRaw) fail('document ancien réécrit au chargement');
+  if (legacyStore.get().name !== 'Membre famille #1 (démo)') fail('nom ancien illisible');
+  if (readableSavedText(legacyStore.get().name) !== 'Membre famille #1') fail('affichage du nom ancien');
+  if (!legacyStore.get().note.includes('YOUR_') || !legacyStore.get().extra.includes('lorem')) fail('champs anciens perdus');
 
   console.log('store : script passed ; écriture relue ; schéma futur non réécrit ; effacement confirmé possible');
 }

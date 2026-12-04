@@ -117,8 +117,13 @@ export type State = {
   density: Density;
   /** Apparence : suit le système par défaut. Champ optionnel, données existantes intactes. */
   appearance?: AppearancePref;
-  /** Identité démo du portail (pas un compte). */
+  /** Identité du portail (pas un compte). */
   portalActorId: string;
+  /**
+   * Unités de devise locale pour 1 CHF, saisies à la main.
+   * Champ optionnel : un document ancien sans cette clé reste lisible et n’est pas réécrit au chargement.
+   */
+  fxPerChf?: Record<string, number>;
   accessLog: AccessEvent[];
   wos: WorkOrder[];
   missions: Mission[];
@@ -244,7 +249,7 @@ export const store = createPersistedStore<State>('kaneone-suite', initial, 1);
 /* ---------------- Actions ---------------- */
 const who = () => roleLabel(store.get().role);
 
-/** Journal local append-only (démo). Ne remplace pas l’audit serveur de la Passe 2. */
+/** Journal local append-only. Ne remplace pas l’audit serveur de la Passe 2. */
 export function logAccess(action: string) {
   store.set((s) => {
     const actor =

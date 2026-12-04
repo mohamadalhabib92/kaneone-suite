@@ -9,8 +9,9 @@ import { COUNTRIES, FINANCE_REPOS, SPVS, spvOf } from '@/data/demo';
 import { buildLiasse } from '@/lib/finance';
 import { closePeriod, store } from '@/state';
 import { DemoNotice, TabHeader } from '@/components/common';
+import { ChfConsolidation } from '@/components/chf-consolidation';
 
-type Tab = 'synthese' | 'ecritures' | 'liasse';
+type Tab = 'synthese' | 'ecritures' | 'liasse' | 'chf';
 
 export default function Finance() {
   const t = useTheme();
@@ -68,6 +69,7 @@ export default function Finance() {
           { key: 'synthese', label: 'Référentiels' },
           { key: 'ecritures', label: 'Écritures' },
           { key: 'liasse', label: 'Liasse' },
+          { key: 'chf', label: 'CHF' },
         ]}
         value={tab}
         onChange={setTab}
@@ -141,6 +143,7 @@ export default function Finance() {
         </>
       ) : null}
       {tab === 'liasse' ? <LiasseTable period={period} /> : null}
+      {tab === 'chf' ? <ChfConsolidation period={period} /> : null}
       <Row wrap>
         <Button small kind="ghost" icon="print" title="Imprimer / PDF" onPress={() => (printPage() ? null : toast('PDF mobile : Phase 2 (expo-print). Utilisez l’export CSV.', 'info'))} />
       </Row>

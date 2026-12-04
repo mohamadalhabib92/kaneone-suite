@@ -8,6 +8,7 @@ import { fmtCompactEUR, fmtDate, fmtDateTime } from '@/kit/format';
 import { DOSSIER_MODULES, GROUP, siteOf } from '@/data/demo';
 import { can, logAccess, postMessage, store } from '@/state';
 import { DemoNotice, Figure, TabHeader } from '@/components/common';
+import { readableSavedText } from '@/lib/saved-text';
 import { dbReady } from '@/config';
 import { modStats } from './dossier';
 
@@ -65,7 +66,7 @@ function PortailBody() {
           {s.portalUsers.map((u) => (
             <Chip
               key={u.id}
-              label={u.name.replace(' (démo)', '')}
+              label={readableSavedText(u.name)}
               icon={u.kind === 'famille' ? 'home' : 'briefcase'}
               selected={actorId === u.id && (restricted || preview !== 'all')}
               onPress={() => {
@@ -165,9 +166,9 @@ function PortailBody() {
           {s.messages.map((m) => (
             <View key={m.id} style={{ padding: 10, borderRadius: 10, backgroundColor: alpha(t.primary, 0.08) }}>
               <T v="small" style={{ fontWeight: '700' }}>
-                {m.from}
+                {readableSavedText(m.from)}
               </T>
-              <T v="small">{m.text}</T>
+              <T v="small">{readableSavedText(m.text)}</T>
               <T v="caption" muted>
                 {fmtDateTime(m.at)}
               </T>
@@ -194,7 +195,7 @@ function PortailBody() {
             <Card key={e.id}>
               <T style={{ fontWeight: '600' }}>{e.action}</T>
               <T v="caption" muted>
-                {e.actor} · {fmtDateTime(e.at)}
+                {readableSavedText(e.actor)} · {fmtDateTime(e.at)}
               </T>
             </Card>
           ))}

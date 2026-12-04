@@ -11,6 +11,8 @@ import { SCENARIOS, scenarioProgress } from '../src/lib/scenarios';
 import { store } from '../src/state';
 import { glassComposite } from '../src/kit/verre';
 import { chainLookThrough, flattenOwnership, ownershipTree } from '../src/lib/ownership';
+import { consolidateChf, convertToChf } from '../src/lib/chf';
+import { readableSavedText } from '../src/lib/saved-text';
 import { kane, kaneDay, kanePrint } from '../src/theme';
 
 function fail(message: string): never {
@@ -202,10 +204,29 @@ if (nodes.some((n) => n.kind === 'pays' && n.direct !== null)) fail('un pays ne 
 if (nodes.some((n) => n.lookThrough < 0 || n.lookThrough > 100)) fail('transparence hors bornes');
 if (spvNodes.filter((n) => n.lookThrough < 100).length !== 5) fail('participations partielles');
 
-for (const file of walk(join(root, 'src', 'app')).concat(walk(join(root, 'src', 'components')))) {
-  if (!file.endsWith('.tsx') && !file.endsWith('.ts')) continue;
-  if (readFileSync(file, 'utf8').includes('YOUR_')) fail(`${file} affiche un placeholder YOUR_`);
-}
+const sweep = spawnSync(process.execPath, [join(root, 'scripts', 'sweep-copy.mjs')], { encoding: 'utf8' });
+if (sweep.status !== 0) fail(sweep.stderr || sweep.stdout || 'balayage des libellés');
+if (readableSavedText('Membre famille #1 (démo)') !== 'Membre famille #1') fail('ancien libellé illisible');
+if (readableSavedText('Note (mock)') !== 'Note') fail('ancien mock illisible');
+
+const chf = consolidateChf(
+  [
+    { spvId: 'gva', name: 'Genève', currency: 'CHF', local: 180 },
+    { spvId: 'dkr', name: 'Dakar', currency: 'XOF', local: 2000 },
+  ],
+  {},
+);
+if (chf.lines[0].chf !== 180) fail('CHF de base converti');
+if (chf.lines[1].chf !== null || !chf.missing.includes('XOF')) fail('taux manquant inventé');
+if (chf.totalChf !== 180) fail('total CHF partiel');
+const rated = consolidateChf(
+  [{ spvId: 'dkr', name: 'Dakar', currency: 'XOF', local: 2000 }],
+  { XOF: 400 },
+);
+if (rated.lines[0].chf !== 5 || rated.missing.length !== 0) fail('taux saisi ignoré');
+if (convertToChf(50, 'CHF', { CHF: 999 }) !== 50) fail('la base CHF a pris un taux');
+if (convertToChf(50, 'EUR', { EUR: 0 }) !== null) fail('taux nul accepté');
+if (readFileSync(join(root, 'src', 'lib', 'chf.ts'), 'utf8').includes('fxToEur')) fail('consolidation CHF branchée sur un taux embarqué');
 
 console.log(`Passe 1 : ${SCENARIOS.length}/${SCENARIOS.length} scénarios, contraste AA, stockage ${store.key}`);
 console.log('Accessibilité : contraste AA du kit (sombre, jour, impression), vibrations activées par défaut');
